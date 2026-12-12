@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f3f1eb">
+<link rel="manifest" href="/amaran/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/amaran/notes-lightbulb-svg-192-20261119.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/amaran/notes-lightbulb-svg-180-20261119.png">
+<title>Light</title>
+<style>
+:root{color-scheme:light dark;font-family:-apple-system,BlinkMacSystemFont,sans-serif;--page:#f2f2f7;--surface:#fff;--track:#e7e7ec;--ink:#1c1c1e;--muted:#8e8e93;--marker:#fff;--line:rgba(60,60,67,.18);--warm:#fff0cf;--cool:#9fc5ec;--hit-height:50dvh;background:var(--page);color:var(--ink)}
+@media(prefers-color-scheme:dark){:root{--page:#000;--surface:#1c1c1e;--track:#38383a;--ink:#f5f5f7;--muted:#98989d;--marker:#fff;--line:rgba(84,84,88,.65)}}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{height:100dvh;background:var(--page);-webkit-tap-highlight-color:transparent}
+#controls{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;width:min(100%,1120px);height:100dvh;margin:auto;padding:max(14px,env(safe-area-inset-top)) 16px max(94px,calc(env(safe-area-inset-bottom) + 84px));background:var(--page)}
+.control{position:relative;min-width:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--surface);border:1px solid var(--line);border-radius:28px;box-shadow:0 1px 2px rgba(0,0,0,.025)}
+.control[data-kind="cct"]{--accent:var(--cool);--accent-rgb:var(--cool-rgb)}
+.control[data-kind="brightness"]{--accent:var(--warm);--accent-rgb:var(--warm-rgb)}
+.readout{position:absolute;z-index:2;top:24px;left:0;right:0;pointer-events:none;text-align:center}
+.label{color:var(--ink);font-size:17px;line-height:1.25;font-weight:600;letter-spacing:-.015em}
+#power-toggle{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 24px);left:16px;width:calc(50% - 7px);display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto auto;justify-content:center;align-items:center;column-gap:9px;row-gap:3px;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+#power-toggle>.label{grid-column:1;grid-row:1;justify-self:center}
+#power-readouts{grid-column:1;grid-row:2;display:grid;justify-items:center;gap:2px;min-width:0;line-height:1.2;font-variant-numeric:tabular-nums}
+#watt-readout{color:var(--muted);font-size:13px}
+#session-readout{color:var(--muted);font-size:10.5px;white-space:nowrap}
+#power-switch{grid-column:2;grid-row:1;position:relative;display:block;width:44px;height:26px;border:1px solid var(--line);border-radius:13px;background:var(--track);transition:background-color .18s ease,border-color .18s ease,transform .18s cubic-bezier(.2,.9,.3,1)}
+#power-switch>span{position:absolute;left:2px;top:2px;width:20px;height:20px;border-radius:50%;background:var(--marker);box-shadow:0 1px 3px rgba(0,0,0,.24);transition:transform .18s ease}
+#power-toggle[aria-pressed="true"] #power-switch{background:var(--warm);border-color:color-mix(in srgb,var(--warm) 78%,var(--line))}
+#power-toggle[aria-pressed="true"] #power-switch>span{transform:translateX(18px)}
+#power-toggle:focus-visible #power-switch{outline:2px solid #007aff;outline-offset:3px}
+.rail{position:absolute;left:50%;top:54%;width:min(84%,360px);height:72%;transform:translate(-50%,-50%);overflow:hidden;border:1px solid var(--line);border-radius:28px;background:var(--track)}
+.control[data-kind="cct"] .rail{background:linear-gradient(to top,#e9a15e 0%,#f5cf9a 82%,#f3d8ae 100%)}
+.fill{position:absolute;left:0;right:0;bottom:0;height:50%;border-radius:28px;background:var(--warm);pointer-events:none;transition:height .12s linear,opacity .12s linear}
+.thumb-hit{position:absolute;z-index:1;left:0;right:0;height:var(--hit-height);display:block;touch-action:none}
+.thumb{position:absolute;left:14px;right:14px;top:calc(50% - 2px);height:5px;transform:none;border:0;border-radius:3px;background:var(--marker);box-shadow:0 1px 4px rgba(0,0,0,.25);transition:opacity .14s linear}
+.control[data-kind="brightness"] .thumb{display:none}
+.control[data-kind="cct"] .thumb{display:block}
+#controls[data-power="off"] .control[data-kind="brightness"] .fill{opacity:.28}
+#solar-controls{position:fixed;z-index:4;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:6px;border:1px solid color-mix(in srgb,var(--line) 65%,transparent);border-radius:22px;background:color-mix(in srgb,var(--surface) 84%,transparent);box-shadow:0 8px 28px rgba(0,0,0,.14);backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35)}
+.solar-toggle,#view-toggle,#schedule-edit{position:static;display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;padding:0;border:0;border-radius:16px;background:transparent;color:var(--muted);cursor:pointer;transition:background-color .16s ease,color .16s ease,transform .16s ease}
+.solar-toggle:active,#view-toggle:active,#schedule-edit:active{transform:scale(.94)}
+.solar-toggle[aria-pressed="true"]{color:#a66a00;background:color-mix(in srgb,#ffd60a 18%,transparent)}
+.solar-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.solar-toggle:disabled,#power-toggle:disabled{opacity:.55}
+#view-toggle,#schedule-edit{z-index:auto;color:var(--muted)}
+#view-toggle svg,#schedule-edit svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#toolbar-divider{width:1px;height:24px;margin:0 3px;background:var(--line)}
+#controls[data-view="grid"]{display:block}
+#controls[data-view="grid"] .control{display:none}
+#grid-picker{display:none;position:fixed;inset:0;width:100vw;height:100dvh;transform:none;aspect-ratio:auto;border:0;border-radius:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;cursor:crosshair;background:linear-gradient(to top,rgba(0,0,0,.58),transparent 76%),linear-gradient(to right,#ed9a4d,#fff0d6)}
+#controls[data-view="grid"] ~ #grid-picker{display:block}
+#grid-marker{position:absolute;width:18px;height:18px;border:2px solid white;border-radius:50%;box-shadow:0 1px 5px #0008;transform:translate(-50%,-50%);pointer-events:none}
+#failure[hidden]{display:none}
+#failure:not([hidden]){position:fixed;z-index:6;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;max-width:calc(100vw - 24px);padding:10px 15px;border:1px solid #bd4d4d;border-radius:14px;background:#fce8e5;color:#6c2020;font-size:14px;font-weight:600;box-shadow:0 3px 14px rgba(0,0,0,.16);white-space:nowrap}
+#failure-mark{display:grid;place-items:center;width:19px;height:19px;flex:0 0 19px;border:1px solid currentColor;border-radius:50%;font-size:13px;line-height:1}
+@media(prefers-color-scheme:dark){#failure:not([hidden]){background:#512d32;color:#fff0f0;border-color:#b85258}}
+@media(max-width:560px){#controls{gap:10px;padding-left:10px;padding-right:10px}.control{border-radius:24px}.rail{width:82%;height:74%;border-radius:24px}.fill{border-radius:24px}#power-toggle{top:calc(env(safe-area-inset-top) + 20px);left:10px;width:calc(100% - 20px)}.readout{top:20px}#solar-controls{bottom:max(14px,env(safe-area-inset-bottom))}}
+@media(max-height:560px){.readout{top:12px}#power-toggle{top:max(12px,calc(env(safe-area-inset-top) + 12px))}.rail{height:68%}#controls{padding-bottom:82px}}
+@media(prefers-reduced-motion:reduce){.fill,.thumb{transition:none}}
+
+@font-face{font-family:Allo;src:url('/amaran/AlloVariable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+:root{color-scheme:light;background:#f3f1eb;color:#242923;font-family:Allo,-apple-system,BlinkMacSystemFont,sans-serif;font-synthesis:none;font-optical-sizing:auto;font-weight:450;--page:#f3f1eb;--surface:#fffefa;--track:#e8e6de;--ink:#242923;--muted:#70746c;--marker:#fff;--line:#deddd4;--warm:#eab96c;--cool:#a4c5df;--hit-height:50dvh}
+html,body{height:100%;min-height:100%;background:var(--page)}
+body{height:100svh;height:100dvh}
+#controls{width:min(100%,760px);gap:14px;padding:max(100px,calc(env(safe-area-inset-top) + 88px)) 16px max(100px,calc(env(safe-area-inset-bottom) + 88px));}
+.control{border-radius:20px;background:#fffefa;border:1px solid #deddd4;box-shadow:0 7px 18px rgba(48,49,41,.045)}
+.control[data-kind="brightness"]{--accent:#d6a04b}
+.control[data-kind="cct"]{--accent:#a4c5df}
+.control::before,.control::after{position:absolute;z-index:2;left:20px;right:14px;pointer-events:none;text-align:left;font-variant-numeric:tabular-nums}
+.control::before{content:"Brightness";top:20px;color:#5d625a;font-size:14px;font-weight:520;letter-spacing:.005em}
+.control::after{content:none}
+.control>.value{position:absolute;z-index:2;left:20px;right:14px;top:41px;pointer-events:none;text-align:left;font-variant-numeric:tabular-nums;color:#242923;font-size:clamp(24px,6vw,31px);line-height:1.15;font-weight:620;letter-spacing:-.035em;white-space:nowrap}
+.control[data-kind="cct"]::before{content:"Color temperature"}
+.readout{display:none}
+.rail{top:58%;width:min(64%,190px);height:63%;border:0;border-radius:16px;background:#e8e6de}
+.control[data-kind="cct"] .rail{background:linear-gradient(to top,#e6a260 0%,#f0d1a1 82%,#f2d7ad 100%);border:1px solid rgba(53,61,69,.1)}
+.fill{border-radius:0;background:#d6a04b;transition:opacity .14s ease-out}
+.thumb{left:9px;right:9px;top:calc(50% - 3px);height:6px;border-radius:4px;background:#fffefa;border:1px solid rgba(46,48,42,.24);box-shadow:0 1px 4px rgba(35,38,32,.2)}
+.control[data-kind="brightness"] .thumb{display:block}
+#power-toggle{top:calc(env(safe-area-inset-top) + 14px);left:16px;width:calc(100% - 32px);min-height:60px;grid-template-columns:auto 46px minmax(0,1fr);grid-template-rows:1fr;justify-content:start;column-gap:12px;padding:9px 16px;border:1px solid #deddd4;border-radius:16px;background:#fffefa;box-shadow:0 4px 12px rgba(48,49,41,.035)}
+#power-toggle>.label{justify-self:start;font-size:18px;font-weight:600}
+#power-switch{grid-column:2;grid-row:1}
+#power-readouts{grid-column:3;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-self:stretch;width:100%;gap:12px}
+#watt-readout{grid-column:2;font-size:24px;line-height:1;color:#242923;font-weight:750;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+#session-readout{grid-column:1;justify-self:center;font-size:13px;line-height:1.2;color:#70746c;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+#power-toggle[aria-pressed="true"] #power-switch{background:#6c8b5d;border-color:#6c8b5d}
+#power-toggle:focus-visible{outline:3px solid #6c8b5d;outline-offset:3px;border-radius:17px}
+#solar-controls{bottom:max(14px,env(safe-area-inset-bottom));gap:3px;padding:5px;border:1px solid #deddd4;border-radius:18px;background:#fffefa;box-shadow:0 6px 18px rgba(48,49,41,.1);backdrop-filter:none;-webkit-backdrop-filter:none}
+.solar-toggle,#view-toggle,#schedule-edit{flex-basis:44px;width:44px;height:44px;border-radius:13px;transition:background-color .14s ease-out,color .14s ease-out,transform .14s ease-out}
+.solar-toggle:active,#view-toggle:active,#schedule-edit:active{transform:scale(.97);filter:brightness(.94);transition:transform 100ms ease-out}
+.solar-toggle[aria-pressed="true"]{color:#fff;background:#6c8b5d}
+#grid-picker{inset:0;width:100vw;height:100dvh;border-radius:0;box-shadow:none}
+#grid-marker{width:20px;height:20px;border:3px solid white;box-shadow:0 1px 5px rgba(26,31,29,.42)}
+#failure:not([hidden]){border-color:#e0b1a6;border-radius:13px;background:#fffefa;color:#8e382d;box-shadow:0 4px 14px rgba(48,49,41,.1)}
+@media(max-width:380px){#controls{gap:9px;padding-left:10px;padding-right:10px}.control{border-radius:16px}.control::before,.control>.value{left:13px;right:8px}.control::before{font-size:12px}.control>.value{font-size:24px}#power-toggle{left:10px;width:calc(100% - 20px);padding-inline:12px}}
+@media(max-height:560px){#controls{padding-top:max(76px,calc(env(safe-area-inset-top) + 68px));padding-bottom:max(76px,calc(env(safe-area-inset-bottom) + 68px))}.rail{height:58%;top:60%}#power-toggle{min-height:52px}}
+#power-toggle:active #power-switch{filter:brightness(.92);transform:scale(.92,.94) rotate(-2deg)}
+@media(prefers-reduced-motion:reduce){.fill,.thumb,#power-switch,#power-switch>span,.solar-toggle,#view-toggle,#schedule-edit{transition:none}.solar-toggle:active,#view-toggle:active,#schedule-edit:active{transform:none;filter:brightness(.9)}#power-toggle:active #power-switch{filter:brightness(.9);transform:none}}
+@media(prefers-reduced-transparency:reduce){#settings-sheet,#activity-sheet{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.48)}}
+@media(prefers-contrast:more){:root{--line:#74786f;--muted:#50554e;--track:#deddd4}.control,#power-toggle,#solar-controls,#settings-card,#activity-card{border-color:#74786f}.control::before{color:#454a43}.solar-toggle[aria-pressed="true"]{background:#456d4c;color:#fff}}
+.control .rail{height:calc(73.5% - 72px);top:calc(63.25% - 36px)}
+.fine{position:absolute;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:10px;touch-action:manipulation}
+.fine button{width:52px;height:44px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background-color 140ms ease-out,transform 100ms ease-out}
+.fine button:active{transform:scale(.9) rotate(-1.5deg);background:var(--track)}
+.fine svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.fine button:focus-visible{outline:2px solid #007aff;outline-offset:2px}
+@media(max-height:560px){.fine{bottom:6px}.fine button{height:36px}}
+@media(prefers-reduced-motion:reduce){.fine button{transition:none}.fine button:active{transform:none}}
+
+#activity-sheet[hidden]{display:none}
+#activity-sheet{position:fixed;z-index:11;inset:0;display:grid;place-items:end center;padding:12px;background:rgba(0,0,0,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity 160ms ease-out}
+#activity-sheet[data-open="true"]{opacity:1;pointer-events:auto}
+#activity-card{display:flex;flex-direction:column;width:min(100%,560px);max-height:88dvh;overflow:hidden;border:1px solid #deddd4;border-radius:22px;background:#fffefa;color:#242923;box-shadow:0 14px 38px rgba(35,39,30,.16);font-family:Allo,-apple-system,BlinkMacSystemFont,sans-serif}
+#activity-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #deddd4}
+#activity-head h2{margin:0;font-size:17px;font-weight:600}
+#activity-close{border:0;background:transparent;color:#426c50;font:600 16px Allo,-apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;padding:6px 2px}
+#activity-list{overflow:auto;padding:8px 0 max(16px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+#activity-empty{padding:32px 20px;color:#70746c;font-size:15px;text-align:center}
+.act-group{border-bottom:1px solid #ecebe3}
+.act-group:last-child{border-bottom:0}
+.act-group>summary{display:grid;grid-template-columns:10px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:baseline;padding:12px 20px;list-style:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+.act-group>summary::-webkit-details-marker{display:none}
+.act-group>summary:focus-visible{outline:2px solid #426c50;outline-offset:-2px}
+.act-dot{grid-row:1/3;align-self:center;width:10px;height:10px;border-radius:50%}
+.act-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:620;line-height:1.3}
+.act-time{color:#70746c;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.act-sub{grid-column:2;color:#70746c;font-size:13px;line-height:1.3}
+.act-end{grid-column:3;display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.act-count{min-width:24px;padding:2px 8px;border-radius:999px;background:#efeee6;color:#5d625a;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
+.act-chev{width:13px;height:13px;fill:none;stroke:#70746c;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .16s ease-out}
+.act-group[open] .act-chev{transform:rotate(90deg)}
+.act-summary{grid-column:2/4;margin-top:8px;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
+.act-events{margin:0;padding:4px 20px 12px 42px;list-style:none}
+.act-events li{display:grid;grid-template-columns:78px 1fr;column-gap:12px;padding:4px 0;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
+.act-events time{color:#70746c;white-space:nowrap}
+.act-events .bad{color:#8e382d}
+@media(prefers-reduced-motion:reduce){#activity-sheet,.act-chev{transition:none}}
+
+#settings-sheet[hidden]{display:none}
+#settings-sheet{position:fixed;inset:0;display:grid;place-items:end center;padding:12px;background:rgba(0,0,0,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity 160ms ease-out}
+#settings-sheet{z-index:10}
+#settings-sheet[data-open="true"]{opacity:1;pointer-events:auto}
+#settings-card{width:min(100%,560px);border:1px solid #deddd4;border-radius:24px;background:#f3f1eb;color:#242923;box-shadow:0 14px 38px rgba(35,39,30,.16);font-family:Allo,-apple-system,BlinkMacSystemFont,sans-serif;transform:translateY(12px);transition:transform 220ms ease-out}
+[data-open="true"]>#settings-card{transform:none}
+#settings-card{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden}
+#settings-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 12px}
+#settings-head h2{margin:0;font-size:22px;font-weight:650;letter-spacing:-.02em}
+#settings-close{border:0;background:transparent;color:#426c50;font:600 17px Allo,-apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;padding:6px 2px}
+#settings-body{overflow:auto;padding:0 16px max(20px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.set-group{margin:0 0 20px}
+.set-group>h3{margin:0 0 8px 4px;color:#242923;font-size:15px;font-weight:600}
+.set-card{display:block;width:100%;border:1px solid #deddd4;border-radius:18px;background:#fffefa;padding:4px 16px;text-align:left;color:inherit;font:inherit}
+.set-hint{margin:2px 0 12px;color:#70746c;font-size:13px;line-height:1.4}
+.set-field{display:flex;align-items:center;gap:12px;min-height:48px;font-size:16px}
+.set-field>span{flex:0 0 auto;color:#70746c;font-size:14px}
+.set-field input{flex:1;min-width:0;border:0;background:transparent;color:#242923;font:500 16px Allo,-apple-system,BlinkMacSystemFont,sans-serif;text-align:right;padding:10px 0;outline:none}
+.set-link{display:flex;justify-content:space-between;align-items:center;min-height:52px;cursor:pointer;font-size:16px;font-weight:550}
+.set-link svg{width:16px;height:16px;fill:none;stroke:#70746c;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.energy-inline{margin-left:auto;color:#70746c;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.energy-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:16px 0 24px}
+.energy-period{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 12px;color:#70746c;font-size:13px}
+.energy-period select{max-width:72%;border:1px solid #deddd4;border-radius:10px;background:#fffefa;color:#242923;padding:7px 10px;font:500 14px Allo,-apple-system,BlinkMacSystemFont,sans-serif;text-align:right}
+.energy-total{min-width:0;padding:4px 0}
+.energy-total span{display:block;color:#70746c;font-size:13px}
+.energy-total strong{display:block;margin-top:4px;font-size:24px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.energy-live{display:block;margin-top:4px;color:#999b95;font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.energy-table{width:100%;border-collapse:collapse;font-size:14px}
+.energy-table td{padding:9px 0;border-bottom:1px solid #ecebe3}
+.energy-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.energy-section-title{margin:20px 0 6px;font-size:15px;font-weight:600}
+.energy-sources{margin:0;padding:0;list-style:none}
+.energy-sources li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ecebe3;font-size:14px}
+.energy-sources li span:last-child{color:#70746c;font-variant-numeric:tabular-nums;white-space:nowrap}
+.energy-empty{margin:8px 0;color:#70746c;font-size:14px}
+.ramp{margin:0 0 12px;border:1px solid #deddd4;border-radius:18px;background:#fffefa;overflow:hidden}
+.ramp-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:12px;padding:8px 16px}
+.ramp-toggle{display:block;min-width:0;border:0;background:transparent;padding:2px 0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.ramp-text{display:block;min-width:0}
+.ramp-chev{flex:0 0 auto;width:16px;height:16px;fill:none;stroke:#70746c;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ramp-open{display:grid;place-items:center;width:32px;height:44px;margin:0 -8px 0 0;padding:0;border:0;background:transparent;cursor:pointer}
+.ramp-open:active{opacity:.6}
+.ramp-title{display:block;font-size:17px;font-weight:620;letter-spacing:-.01em}
+.ramp-summary{display:block;margin-top:2px;color:#70746c;font-size:13px;line-height:1.35}
+.switch{position:relative;width:51px;height:31px;border:0;border-radius:16px;background:#e1e0d8;cursor:pointer;padding:0;transition:background .18s ease}
+.switch::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .18s ease}
+.switch[aria-checked="true"]{background:#6c8b5d}.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.ramp-editor{border:1px solid #deddd4;border-radius:18px;background:#fffefa;padding:0 16px 16px}
+.ramp-editor>.field:first-child{margin-top:12px}
+#settings-main,#settings-detail{flex:1 1 auto;min-height:0;flex-direction:column}
+#settings-main{display:flex}
+#settings-detail{display:none}
+#settings-card[data-view="detail"] #settings-main{display:none}
+#settings-card[data-view="detail"] #settings-detail{display:flex;animation:pane-in-right 220ms cubic-bezier(.22,1,.36,1)}
+#settings-card[data-view="main"][data-dir="back"] #settings-main{animation:pane-in-left 220ms cubic-bezier(.22,1,.36,1)}
+@keyframes pane-in-right{from{opacity:0;transform:translateX(24px)}}
+@keyframes pane-in-left{from{opacity:0;transform:translateX(-24px)}}
+#detail-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;padding:8px 12px 4px 8px}
+#detail-head h2{margin:0;text-align:center;font-size:22px;font-weight:650;letter-spacing:-.02em}
+#detail-back{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:transparent;color:#426c50;cursor:pointer}
+#detail-back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#detail-back:active{opacity:.6}
+#detail-body{overflow:auto;padding:8px 16px max(20px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.field{margin-top:16px}
+.field-label{display:block;margin-bottom:8px;color:#70746c;font-size:13px;font-weight:550}
+.field-line{display:flex;justify-content:space-between;align-items:baseline}
+.field-line output{font-variant-numeric:tabular-nums;font-size:15px;font-weight:600}
+.seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:#efeee6}
+.seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:#5d625a;font:550 14px Allo,-apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;transition:background .14s ease,color .14s ease}
+.seg button[aria-pressed="true"]{background:#fffefa;color:#242923;box-shadow:0 1px 3px rgba(35,39,30,.14)}
+.days{display:flex;justify-content:space-between;gap:4px}
+.days button{flex:1;max-width:46px;aspect-ratio:1;border:1px solid #deddd4;border-radius:50%;background:#fffefa;color:#5d625a;font:600 14px Allo,-apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer}
+.days button[aria-pressed="true"]{border-color:#6c8b5d;background:#6c8b5d;color:#fff}
+.time-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px solid #ecebe3}
+.time-row:last-child{border-bottom:0}
+.time-row>span:first-child{grid-column:1/-1;color:#70746c;font-size:13px;font-weight:550}.time-row>span.to{color:#70746c;font-size:13px}
+.time-row input{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;text-align:center;min-height:40px;padding:6px 10px;border:1px solid #deddd4;border-radius:10px;background:#f7f6f1;color:#242923;font:500 16px Allo,-apple-system,BlinkMacSystemFont,sans-serif}
+.slider{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent}
+.slider::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--track,#e1e0d8)}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border:1px solid rgba(46,48,42,.2);border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(35,38,32,.28)}
+.slider::-moz-range-track{height:8px;border-radius:4px;background:var(--track,#e1e0d8)}
+.slider::-moz-range-thumb{width:24px;height:24px;border:1px solid rgba(46,48,42,.2);border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(35,38,32,.28)}
+.slider.kelvin{--track:linear-gradient(to right,#e6a260,#f0d1a1 30%,#fff1dc 55%,#dce9f5 78%,#9bbdde)}
+.slider.bright{--track:linear-gradient(to right,#e8e3d3,#d6a04b)}
+.ramp-status{min-height:18px;margin:12px 0 0;color:#70746c;font-size:13px}
+.ramp-status.bad{color:#8e382d}
+@media(prefers-reduced-motion:reduce){#settings-sheet,#settings-card,.switch,.switch::after,.seg button{transition:none}#settings-card[data-view] #settings-main,#settings-card[data-view] #settings-detail{animation:none!important}}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#settings-body,#activity-list{overscroll-behavior:contain}
+.ramp-toggle:active,.set-link:active,#settings-close:active,#activity-close:active{opacity:.6}
+.seg button:active,.days button:active{filter:brightness(.94)}
+.act-group>summary:active{background:#f7f6f1}
+small.act-via{color:#70746c;font-size:13px}
+
+@media(max-width:420px) and (max-height:620px){
+ #activity-sheet{padding:4px}
+ #activity-card{max-height:calc(100dvh - 8px);border-radius:18px}
+ #activity-head{min-height:44px;padding:0 14px}
+ #activity-close{min-height:44px;padding:0 2px}
+ #activity-list{padding:0 0 4px}
+ .act-group>summary{grid-template-columns:8px minmax(0,1fr) auto;column-gap:8px;row-gap:0;padding:6px 12px}
+ .act-dot{width:8px;height:8px}
+ .act-name{font-size:15px;line-height:1.2}
+ .act-time{font-size:12px}
+ .act-sub{font-size:12px;line-height:1.15}
+ .act-end{gap:4px}
+ .act-count{min-width:22px;padding:1px 7px;font-size:11px}
+ .act-chev{width:12px;height:12px}
+ .act-summary{margin-top:3px;font-size:13px;line-height:1.2}
+ .act-events{padding:2px 12px 8px 28px}
+ .act-events li{grid-template-columns:68px 1fr;column-gap:8px;padding:2px 0;font-size:12px;line-height:1.25}
+ small.act-via{font-size:11px}
+ #settings-card{max-height:calc(100dvh - 8px);border-radius:18px}
+ #settings-head{padding:8px 14px 4px}
+ #settings-head h2{font-size:20px}
+ #settings-close{font-size:16px}
+ #settings-body{padding:0 12px 8px}
+ .set-group{margin-bottom:8px}
+ .set-group>h3{margin:0 0 4px 2px;font-size:14px}
+ .set-card{padding:3px 12px;border-radius:14px}
+ .set-field{min-height:36px;font-size:15px}
+ .set-field>span{font-size:13px}
+ .set-field input{padding:6px 0;font-size:15px}
+ .set-hint{margin:0 0 4px;font-size:11px;line-height:1.2}
+ .set-link{min-height:44px;font-size:15px}
+ .energy-inline{font-size:12px}
+ .ramp{margin-bottom:6px;border-radius:14px}
+ .ramp-head{min-height:44px;padding:4px 10px;column-gap:8px}
+ .ramp-title{font-size:15px}
+ .ramp-summary{margin-top:1px;font-size:12px;line-height:1.2}
+}
+
+.rolling-number{display:inline-flex;white-space:pre;font-variant-numeric:tabular-nums}.energy-total strong.rolling-number{display:inline-flex;flex-wrap:nowrap;max-width:100%;white-space:pre}.energy-total strong.rolling-number>*{flex:0 0 auto}.rolling-number-char{display:inline-block;white-space:pre}.rolling-number-slot{position:relative;display:inline-block;overflow:hidden;height:1em;min-width:.58em;vertical-align:-.08em;line-height:1em}.rolling-number-strip{position:absolute;inset:0 0 auto;display:block;width:100%;will-change:transform}.rolling-number-strip>span{display:block;width:100%;height:1em;line-height:1em;text-align:center}
+@media(prefers-reduced-motion:reduce){.rolling-number-slot>span{animation:none!important}}
+
+/* Numeric wheels are the only motion in this interface. */
+*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+</style>
+</head>
+<body>
+<main id="controls" aria-label="Light controls" data-power="off" data-view="sliders">
+<button id="power-toggle" type="button" aria-label="Toggle light power" aria-pressed="false"><span class="label">Light</span><span id="power-switch" aria-hidden="true"><span></span></span><span id="power-readouts"><output id="session-readout" aria-label="Session energy and on time">0 Wh · 0m</output><output id="watt-readout" aria-label="Lamp power">0 W</output></span></button>
+<section class="control" data-kind="brightness" data-path="brightness" data-min="0" data-max="100" data-step="1" role="slider" tabindex="0" aria-label="Brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="value" aria-hidden="true"></span>
+<div class="rail"><div class="fill"></div></div><div class="thumb-hit"><div class="thumb"></div></div>
+<div class="fine"><button type="button" data-dir="-1" aria-label="Decrease brightness by 1 percent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" data-dir="1" aria-label="Increase brightness by 1 percent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div>
+</section>
+<section class="control" data-kind="cct" data-path="cct" data-min="2700" data-max="4000" data-step="50" role="slider" tabindex="0" aria-label="Color temperature" aria-valuemin="2700" aria-valuemax="4000" aria-valuenow="2700"><span class="value" aria-hidden="true"></span>
+<div class="readout"><span class="label">Color</span></div><div class="rail"><div class="fill"></div></div><div class="thumb-hit"><div class="thumb"></div></div>
+<div class="fine"><button type="button" data-dir="-1" aria-label="Decrease color temperature by 50 kelvin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" data-dir="1" aria-label="Increase color temperature by 50 kelvin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div>
+</section>
+</main>
+<nav id="solar-controls" aria-label="Sunrise and sunset schedules">
+<button class="solar-toggle" type="button" data-schedule="sunrise" aria-label="Toggle sunrise schedule" aria-pressed="false" title="Sunrise schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 14l2-2m10 0 2 2M12 14V4m-4 5 4-5 4 5"/></svg></button>
+<button class="solar-toggle" type="button" data-schedule="sunset" aria-label="Toggle sunset schedule" aria-pressed="false" title="Sunset schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 14l2-2m10 0 2 2M12 3v10m-4-4 4 4 4-4"/></svg></button>
+<span id="toolbar-divider" aria-hidden="true"></span>
+<button id="view-toggle" type="button" aria-label="Switch to color grid" title="Color grid"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 3v18"/></svg></button>
+<button id="schedule-edit" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19 13.5 1.5 1.2-1.5 2.6-1.9-.6a7.8 7.8 0 0 1-1.5.9l-.4 2h-3l-.4-2a7.8 7.8 0 0 1-1.5-.9l-1.9.6-1.5-2.6L6.4 13a8 8 0 0 1 0-1.8l-1.5-1.3 1.5-2.6 1.9.6a7.8 7.8 0 0 1 1.5-.9l.4-2h3l.4 2a7.8 7.8 0 0 1 1.5.9l1.9-.6 1.5 2.6L19 11.2a8 8 0 0 1 0 2.3Z"/></svg></button>
+</nav>
+<div id="grid-picker" role="slider" aria-label="Light and color"><div id="grid-marker"></div></div>
+<div id="settings-sheet" hidden><section id="settings-card" data-view="main" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+<div id="settings-main"><header id="settings-head"><h2 id="settings-title">Settings</h2><button id="settings-close" type="button">Done</button></header>
+<div id="settings-body">
+<section class="set-group"><h3>Schedules</h3><div id="ramp-cards"></div></section>
+<section class="set-group"><h3>This device</h3><div class="set-card">
+<label class="set-field"><span>Name</span><input id="device-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+<p class="set-hint" id="device-hint"></p></div></section>
+<section class="set-group"><button id="open-energy" class="set-card set-link" type="button"><span>Energy use</span><span id="energy-summary" class="energy-inline">Loading…</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></section>
+<section class="set-group"><button id="open-activity" class="set-card set-link" type="button"><span>Activity</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></section>
+</div></div>
+<div id="settings-detail"><header id="detail-head"><button id="detail-back" type="button" aria-label="Back to Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h2 id="detail-title"></h2></header><div id="detail-body"></div></div></section></div>
+
+<div id="activity-sheet" hidden><section id="activity-card" role="dialog" aria-modal="true" aria-labelledby="activity-title"><div id="activity-head"><h2 id="activity-title">Activity</h2><button id="activity-close" type="button">Done</button></div><div id="activity-list"></div></section></div>
+<div id="failure" role="alert" hidden><span id="failure-mark" aria-hidden="true">!</span><span>Unable to reach the light</span></div>
+<script>
+const controls=[...document.querySelectorAll('.control')],failure=document.querySelector('#failure'),powerToggle=document.querySelector('#power-toggle'),wattReadout=document.querySelector('#watt-readout'),sessionReadout=document.querySelector('#session-readout'),solarToggles=[...document.querySelectorAll('.solar-toggle')],gridPicker=document.querySelector('#grid-picker'),gridMarker=document.querySelector('#grid-marker');
+const lampOutputMaxWatts=200,lampOutputIdleWatts=0;
+let lastMBRRevision=-1,currentPower=false,currentBrightness=0,sessionState=null;
+function setConnection(connected){failure.hidden=connected}
+function clamp(x,min,max){return Math.min(max,Math.max(min,x))}
+window.animateNumber=function(el,direction=1,previousText){
+ if(!el)return;
+ const next=el.textContent??'',control=el.classList.contains('value'),previous=String(el._numberText??previousText??'');
+ if(control&&el._numberAnimating){el._numberQueued={text:next,direction,mode:el.closest('.control')?._dragging?'drag':'settle'};return}
+ const flush=()=>{if(!control)return;el._numberAnimating=false;const queued=el._numberQueued;el._numberQueued=null;if(queued){el.textContent=queued.text;window.animateNumber(el,queued.direction,el._numberText)}};
+ if(!previous||previous===next||matchMedia('(prefers-reduced-motion: reduce)').matches){el._numberText=next;flush();return}
+ const ticker=el.id==='energy-exact'||el.id==='energy-cost-exact',cooldown=ticker||control?0:100;
+ if(performance.now()-(el._numberMotionAt||0)<cooldown){el._numberText=next;return}
+ el._numberMotionAt=performance.now();
+ const oldDigits=[...previous].filter(c=>/\d/.test(c)),newDigits=[...next].filter(c=>/\d/.test(c));let ordinal=0,pending=0;
+ const content=document.createDocumentFragment();
+ for(const char of next){
+  if(!/\d/.test(char)){const span=document.createElement('span');span.className='rolling-number-char';span.textContent=char;content.append(span);continue}
+  const digitPlace=newDigits.length-ordinal-1,old=oldDigits[oldDigits.length-digitPlace-1];ordinal++;
+  if(old===undefined||old===char){const span=document.createElement('span');span.className='rolling-number-char';span.textContent=char;content.append(span);continue}
+  const from=Number(old),to=Number(char),ascending=direction>=0,steps=ascending?(to-from+10)%10:(from-to+10)%10,slot=document.createElement('span'),strip=document.createElement('span');
+  slot.className='rolling-number-slot';strip.className='rolling-number-strip';
+  const values=ascending?Array.from({length:steps+1},(_,i)=>(from+i)%10):Array.from({length:steps+1},(_,i)=>(to+i)%10);
+  for(const digit of values){const row=document.createElement('span');row.textContent=String(digit);strip.append(row)}
+  slot.append(strip);content.append(slot);pending++;
+  const mode=control&&el.closest('.control')?._dragging?'drag':'settle',drag=control&&mode==='drag',duration=control?(drag?Math.min(110,80+steps*3):Math.min(300,180+steps*12)):ticker?Math.min(900,640+steps*28):Math.min(280,180+steps*12),start=ascending?'translateY(0em)':`translateY(${-steps}em)`,finish=ascending?`translateY(${-steps}em)`:'translateY(0em)',staticDigit=document.createElement('span');
+  staticDigit.className='rolling-number-char';staticDigit.textContent=char;
+  const motion=strip.animate([{transform:start},{transform:finish}],{duration,delay:control&&!drag?Math.max(0,(newDigits.length-ordinal)*14):0,easing:control?(drag?'cubic-bezier(.2,.85,.3,1)':'cubic-bezier(.16,1.25,.3,1)'):'cubic-bezier(.2,1.2,.3,1)',fill:'forwards'});
+  motion.onfinish=()=>{if(slot.isConnected)slot.replaceWith(staticDigit);if(control&&!--el._numberPending)flush()};
+ }
+ el._numberText=next;el.classList.add('rolling-number');el.replaceChildren(content);
+ if(control){el._numberPending=pending;el._numberAnimating=pending>0;if(!pending)flush()}
+}
+function renderWatts(){const output=currentPower?lampOutputIdleWatts+(currentBrightness/100)*(lampOutputMaxWatts-lampOutputIdleWatts):lampOutputIdleWatts,next=Math.round(output)+' W',previous=Number.parseInt(wattReadout.textContent,10)||0;if(wattReadout.textContent!==next){const oldText=wattReadout._numberText??wattReadout.textContent;wattReadout.textContent=next;window.animateNumber(wattReadout,output>=previous?1:-1,oldText)}renderSession()}
+function renderSession(){const next=!currentPower||!sessionState||!sessionState.on?'0 Wh · 0m':(()=>{const seconds=Math.max(0,Number(sessionState.elapsedSeconds||0)+(performance.now()-sessionState.receivedAt)/1000),minutes=Math.floor(seconds/60),duration=minutes<60?minutes+'m':Math.floor(minutes/60)+'h '+(minutes%60)+'m';return Math.round(Number(sessionState.wattHours)||0)+' Wh · '+duration})(),previous=Number.parseInt(sessionReadout.textContent,10)||0,current=Number.parseInt(next,10)||0;if(sessionReadout.textContent!==next){const oldText=sessionReadout._numberText??sessionReadout.textContent;sessionReadout.textContent=next;window.animateNumber(sessionReadout,current>=previous?1:-1,oldText)}}
+function applySchedules(state){if(typeof state.sunriseEnabled==='boolean')solarToggles.find(b=>b.dataset.schedule==='sunrise').setAttribute('aria-pressed',String(state.sunriseEnabled));if(typeof state.sunsetEnabled==='boolean')solarToggles.find(b=>b.dataset.schedule==='sunset').setAttribute('aria-pressed',String(state.sunsetEnabled))}
+function temperatureTint(fraction){const warm=[239,174,105],neutral=[248,243,230],cool=[153,191,229],a=fraction<.5?warm:neutral,b=fraction<.5?neutral:cool,t=fraction<.5?fraction*2:(fraction-.5)*2,rgb=a.map((v,i)=>Math.round(v+(b[i]-v)*t));return`rgb(${rgb.join(',')})`}
+function setValue(el,value,send=false){const min=+el.dataset.min,max=+el.dataset.max,step=+el.dataset.step;value=clamp(Math.round((value-min)/step)*step+min,min,max);const previous=Number(el.value);el.value=value;el.setAttribute('aria-valuenow',value);{const text=el.dataset.kind==='brightness'?value+'%':value.toLocaleString()+' K';el.setAttribute('aria-valuetext',text);const valueReadout=el.querySelector('.value'),oldText=valueReadout._numberText??valueReadout.textContent;if(value!==previous){if(valueReadout._numberAnimating)valueReadout._numberQueued={text,direction:value>previous?1:-1,mode:el._dragging?'drag':'settle'};else{valueReadout.textContent=text;window.animateNumber(valueReadout,value>previous?1:-1,oldText)}}}const fraction=(value-min)/(max-min);if(el.dataset.kind==='brightness'){currentBrightness=value;renderWatts()}const rect=el.getBoundingClientRect(),railRect=el.querySelector('.rail').getBoundingClientRect(),hitHeight=Math.min(window.innerHeight*.5,rect.height),hit=el.querySelector('.thumb-hit'),thumb=hit.querySelector('.thumb'),travel=Math.max(1,railRect.height-thumb.offsetHeight),center=railRect.top+thumb.offsetHeight/2+travel*(1-fraction)-rect.top,hitTop=clamp(center-hitHeight/2,0,rect.height-hitHeight),thumbTop=clamp(center-hitTop-thumb.offsetHeight/2,0,hitHeight-thumb.offsetHeight);hit.style.height=hitHeight+'px';hit.style.top=hitTop+'px';thumb.style.top=thumbTop+'px';if(el.dataset.kind==='brightness')el.querySelector('.fill').style.height=(fraction*100)+'%';else el.querySelector('.fill').style.height='0';if(send)scheduleSend(el)}
+function applyState(state,force){const record=state.mbr||{brightness:state.brightness,kelvin:state.kelvin,revision:0},revision=Number(record.revision)||0;if(!force&&revision<lastMBRRevision)return;lastMBRRevision=revision;controls.forEach(el=>{if(!el._dirty&&!el._dragging)setValue(el,+record[el.dataset.kind==='brightness'?'brightness':'kelvin'])});if(!gridPicker._pointerId&&!gridPicker._inFlight&&!gridPicker._pending)renderGrid(+record.brightness,+record.kelvin);if(typeof state.power==='boolean'){currentPower=state.power;document.querySelector('#controls').dataset.power=currentPower?'on':'off';powerToggle.setAttribute('aria-pressed',String(currentPower));if(state.energySession)sessionState={...state.energySession,receivedAt:performance.now()};else if(!currentPower)sessionState=null;renderWatts()}applySchedules(state);setConnection(!!state.connected)}
+let statePollInFlight=false;
+function syncState(){if(statePollInFlight)return;statePollInFlight=true;fetch('/amaran/api/state',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(state=>applyState(state,true)).catch(()=>setConnection(false)).finally(()=>{statePollInFlight=false})}
+function transmit(el){const requestId=el._requestId=(el._requestId||0)+1;el._dirty=true;fetch('/amaran/api/'+el.dataset.path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:+el.value})}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(state=>{if(requestId===el._requestId){setConnection(true);if(state.mbr)applyState({...state,brightness:state.mbr.brightness,kelvin:state.mbr.kelvin})}}).catch(()=>{if(requestId===el._requestId)setConnection(false)}).finally(()=>{if(requestId===el._requestId){el._dirty=false;syncState()}})}
+function scheduleSend(el,flush=false){if(flush){clearTimeout(el._timer);el._timer=null;el._lastSend=Date.now();transmit(el);return}const now=Date.now(),cadence=el.dataset.kind==='cct'?110:120,wait=Math.max(0,cadence-(now-(el._lastSend||0)));if(wait===0){el._lastSend=now;transmit(el)}else{clearTimeout(el._timer);el._timer=setTimeout(()=>{el._lastSend=Date.now();el._timer=null;transmit(el)},wait)}}
+function updateFromPointer(el,event){const rect=el.querySelector('.rail').getBoundingClientRect(),thumbHeight=el.querySelector('.thumb').offsetHeight,travel=Math.max(1,rect.height-thumbHeight),y=event.clientY-(el._dragOffset||0),fraction=clamp(1-(y-rect.top-thumbHeight/2)/travel,0,1),min=+el.dataset.min,max=+el.dataset.max;setValue(el,min+fraction*(max-min),true)}
+for(const el of controls){el.addEventListener('pointerdown',event=>{event.preventDefault();el._dragging=true;const rect=el.querySelector('.rail').getBoundingClientRect(),thumbHeight=el.querySelector('.thumb').offsetHeight,travel=Math.max(1,rect.height-thumbHeight),min=+el.dataset.min,max=+el.dataset.max,fraction=(+el.value-min)/(max-min),centerY=rect.top+thumbHeight/2+travel*(1-fraction);el._dragOffset=event.target.closest('.thumb-hit')?event.clientY-centerY:0;el.setPointerCapture(event.pointerId);updateFromPointer(el,event)});el.addEventListener('pointermove',event=>{if(el.hasPointerCapture(event.pointerId))updateFromPointer(el,event)});el.addEventListener('pointerup',event=>{if(el.hasPointerCapture(event.pointerId)){updateFromPointer(el,event);scheduleSend(el,true);el._dragging=false;el._dragOffset=0;const valueReadout=el.querySelector('.value');if(valueReadout._numberQueued)valueReadout._numberQueued.mode='settle'}});el.addEventListener('pointercancel',()=>{el._dragging=false;scheduleSend(el,true)});el.addEventListener('keydown',event=>{const step=+el.dataset.step;let delta=0;if(event.key==='ArrowUp'||event.key==='ArrowRight')delta=step;else if(event.key==='ArrowDown'||event.key==='ArrowLeft')delta=-step;else if(event.key==='PageUp')delta=step*10;else if(event.key==='PageDown')delta=-step*10;else return;event.preventDefault();setValue(el,+el.value+delta,true);scheduleSend(el,true)})}
+for(const el of controls){const fineStep=el.dataset.kind==='brightness'?1:+el.dataset.step;el.querySelectorAll('.fine button').forEach(button=>{let delay=null,repeat=null;const nudge=()=>{setValue(el,+el.value+(+button.dataset.dir)*fineStep,true)},stop=()=>{clearTimeout(delay);clearInterval(repeat);if(delay!==null||repeat!==null){delay=repeat=null;scheduleSend(el,true)}};button.addEventListener('pointerdown',event=>{event.stopPropagation();event.preventDefault();nudge();delay=setTimeout(()=>{delay=null;repeat=setInterval(nudge,el.dataset.kind==='cct'?82:90)},450)});['pointerup','pointercancel','pointerleave'].forEach(type=>button.addEventListener(type,stop));button.addEventListener('contextmenu',event=>event.preventDefault());button.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(!event.repeat){nudge();scheduleSend(el,true)}}})})}
+powerToggle.addEventListener('click',()=>{powerToggle.disabled=true;fetch('/amaran/api/power',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:!currentPower})}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(applyState).catch(()=>setConnection(false)).finally(()=>{powerToggle.disabled=false})});
+for(const button of solarToggles){button.addEventListener('click',()=>{button.disabled=true;const name=button.dataset.schedule,enabled=button.getAttribute('aria-pressed')!=='true';fetch('/amaran/api/schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,enabled})}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(state=>{applySchedules(state);setConnection(true)}).catch(()=>setConnection(false)).finally(()=>{button.disabled=false})})}
+const controlsRoot=document.querySelector('#controls'),viewButton=document.querySelector('#view-toggle');try{const savedView=localStorage.getItem('amaran-control-view');if(savedView==='grid'||savedView==='sliders')controlsRoot.dataset.view=savedView}catch{}function updateViewButton(grid){viewButton.setAttribute('aria-label',grid?'Switch to sliders':'Switch to color grid');viewButton.title=grid?'Sliders':'Color grid';viewButton.innerHTML=grid?'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="8" cy="18" r="2" fill="var(--surface)"/></svg>':'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 3v18"/></svg>'}updateViewButton(controlsRoot.dataset.view==='grid');viewButton.addEventListener('click',()=>{const grid=controlsRoot.dataset.view!=='grid';controlsRoot.dataset.view=grid?'grid':'sliders';try{localStorage.setItem('amaran-control-view',controlsRoot.dataset.view)}catch{}updateViewButton(grid);renderGrid(+controls[0].value,+controls[1].value)});
+function renderGrid(brightness,kelvin){const r=gridPicker.getBoundingClientRect(),radius=gridMarker.offsetWidth/2,xTravel=Math.max(0,r.width-gridMarker.offsetWidth),yTravel=Math.max(0,r.height-gridMarker.offsetHeight);gridMarker.style.left=(radius+clamp((kelvin-2700)/1300,0,1)*xTravel)+'px';gridMarker.style.top=(radius+clamp(1-brightness/100,0,1)*yTravel)+'px'}
+async function transmitGrid(){if(gridPicker._inFlight||!gridPicker._pending)return;gridPicker._inFlight=true;controls.forEach(el=>el._dirty=true);let state=null;try{while(gridPicker._pending){const pending=gridPicker._pending;gridPicker._pending=null;for(const [path,value] of [['brightness',pending.brightness],['cct',pending.kelvin]]){const response=await fetch('/amaran/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({value})});if(!response.ok)throw Error();state=await response.json()}}if(state){applyState(state);setConnection(true)}}catch{gridPicker._pending=null;setConnection(false)}finally{gridPicker._inFlight=false;controls.forEach(el=>{el._dirty=false;el._dragging=!!gridPicker._pointerId});if(gridPicker._pending)scheduleGridSend(true);else syncState()}}
+function scheduleGridSend(flush=false){if(flush){clearTimeout(gridPicker._sendTimer);gridPicker._sendTimer=null;transmitGrid();return}if(gridPicker._sendTimer)return;gridPicker._sendTimer=setTimeout(()=>{gridPicker._sendTimer=null;transmitGrid()},120)}
+function updateGrid(e){const r=gridPicker.getBoundingClientRect(),brightness=Math.round(clamp(1-(e.clientY-r.top)/r.height,0,1)*100),kelvin=Math.round((2700+clamp((e.clientX-r.left)/r.width,0,1)*1300)/50)*50;controls.forEach(el=>el._dragging=true);setValue(controls[0],brightness);setValue(controls[1],kelvin);renderGrid(brightness,kelvin);gridPicker._pending={brightness,kelvin};scheduleGridSend()}
+function finishGrid(e,commit=true){if(gridPicker._pointerId!==e.pointerId)return;if(commit)updateGrid(e);gridPicker._pointerId=null;controls.forEach(el=>el._dragging=false);scheduleGridSend(true)}
+gridPicker.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();gridPicker._pointerId=e.pointerId;try{gridPicker.setPointerCapture(e.pointerId)}catch{}updateGrid(e)});gridPicker.addEventListener('pointermove',e=>{if(gridPicker._pointerId===e.pointerId)updateGrid(e)});gridPicker.addEventListener('pointerup',e=>finishGrid(e));gridPicker.addEventListener('pointercancel',e=>finishGrid(e,false));gridPicker.addEventListener('lostpointercapture',e=>finishGrid(e,false));
+window.addEventListener('resize',()=>{controls.forEach(el=>setValue(el,+el.value));renderGrid(+controls[0].value,+controls[1].value)});
+syncState();setInterval(syncState,1000);setInterval(renderSession,1000);
+</script>
+<script>
+(()=>{
+const $=q=>document.querySelector(q);
+const RAMP={sunrise:{label:'Sunrise'},sunset:{label:'Sunset'}};
+const DAYS=['S','M','T','W','T','F','S'],FULL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clock12=n=>{const h=Math.floor(n/60),m=n%60;return `${(h%12)||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+const hhmm=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const toMin=v=>{const [h,m]=v.split(':').map(Number);return h*60+m};
+const win=(cfg,key)=>/^\d$/.test(key)?cfg.perDay[key]:cfg[key];
+const range=w=>clock12(w.startMinutes)+' – '+clock12(w.endMinutes);
+const cfgs={sunrise:null,sunset:null},opened={sunrise:false,sunset:false},status={sunrise:{t:'',bad:false},sunset:{t:'',bad:false}},timers={};
+
+function daysLabel(days){const sorted=[...new Set(days)].sort((a,b)=>a-b),code=sorted.join('');if(code==='1234567')return 'Daily';if(code==='23456')return 'Weekdays';if(code==='17')return 'Weekends';const groups=[];for(let i=0;i<sorted.length;){let j=i;while(j+1<sorted.length&&sorted[j+1]===sorted[j]+1)j++;const run=sorted.slice(i,j+1);groups.push(run.length>=3?`${FULL[run[0]-1].slice(0,3)}–${FULL[run[run.length-1]-1].slice(0,3)}`:run.map(day=>FULL[day-1].slice(0,3)).join(', '));i=j+1}return groups.join(', ')}
+function shortClock(value){const hour=Math.floor(value/60),minute=value%60;return {time:String((hour%12)||12)+(minute?':'+String(minute).padStart(2,'0'):''),period:hour<12?'AM':'PM'}}
+function compactRange(window){const start=shortClock(window.startMinutes),end=shortClock(window.endMinutes);return start.period===end.period?`${start.time}–${end.time} ${end.period}`:`${start.time} ${start.period}–${end.time} ${end.period}`}
+function summary(name,cfg){
+ if(cfg.mode==='Once')return 'Once · '+compactRange(cfg.everyDay);
+ if(cfg.granularity==='Every day')return daysLabel(cfg.weekdays)+' · '+compactRange(cfg.everyDay);
+ if(cfg.granularity==='Weekday / Weekend')return 'Weekdays '+compactRange(cfg.weekday)+' · weekends '+compactRange(cfg.weekend);
+ return daysLabel(cfg.weekdays)+' · times vary'}
+function rowsFor(cfg){
+ if(cfg.mode==='Once')return [['Time','everyDay']];
+ if(cfg.granularity==='Every day')return [['Every day','everyDay']];
+ if(cfg.granularity==='Weekday / Weekend')return [['Weekdays','weekday'],['Weekends','weekend']];
+ return [...cfg.weekdays].sort((a,b)=>a-b).map(d=>[FULL[d-1],String(d)])}
+const seg=(field,options,value)=>`<div class="seg" role="group" data-field="${field}">${options.map(([v,l])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${v===value}">${esc(l)}</button>`).join('')}</div>`;
+
+function editor(name,cfg){
+ const repeating=cfg.mode!=='Once';
+ let h=`<div class="field"><span class="field-label">Repeat</span>${seg('mode',[['Automatic','Repeats'],['Once','Once']],cfg.mode)}</div>`;
+ if(repeating){
+  h+=`<div class="field"><span class="field-label">Days</span><div class="days" role="group" aria-label="Days">${DAYS.map((d,i)=>`<button type="button" data-day="${i+1}" aria-label="${FULL[i]}" aria-pressed="${cfg.weekdays.includes(i+1)}">${d}</button>`).join('')}</div></div>`;
+  h+=`<div class="field"><span class="field-label">Times</span>${seg('granularity',[['Every day','Same daily'],['Weekday / Weekend','Weekday / end'],['Per day','Each day']],cfg.granularity)}</div>`;
+ }
+ h+=`<div class="field times">${rowsFor(cfg).map(([label,key])=>{const w=win(cfg,key);return `<div class="time-row"><span>${esc(label)}</span><input type="time" aria-label="${esc(label)} start" data-key="${key}" data-edge="startMinutes" value="${hhmm(w.startMinutes)}"><span class="to">to</span><input type="time" aria-label="${esc(label)} end" data-key="${key}" data-edge="endMinutes" value="${hhmm(w.endMinutes)}"></div>`}).join('')}</div>`;
+ if(name==='sunrise')h+=`<div class="field"><div class="field-line"><span class="field-label">Maximum brightness</span><output data-out="maxBrightness">${cfg.maxBrightness}%</output></div><input class="slider bright" type="range" min="1" max="100" step="1" value="${cfg.maxBrightness}" data-range="maxBrightness" aria-label="Maximum brightness"></div>`;
+ h+=`<div class="field"><div class="field-line"><span class="field-label">${name==='sunrise'?'Peak color temperature':'Starting color temperature'}</span><output data-out="peakKelvin">${Number(cfg.peakKelvin).toLocaleString()} K</output></div><input class="slider kelvin" type="range" min="2700" max="6500" step="100" value="${cfg.peakKelvin}" data-range="peakKelvin" aria-label="Color temperature"></div>`;
+ if(name==='sunset')h+=`<div class="field"><span class="field-label">Cue before the fade</span>${seg('cue',[['none','None'],['dip','Dip'],['peak','Peak']],cfg.cue||'dip')}</div>`;
+ h+=`<p class="ramp-status" role="status" data-status></p>`;
+ return h}
+
+function card(name){
+ const cfg=cfgs[name],r=RAMP[name];
+ if(!cfg)return `<div class="ramp" data-ramp="${name}"><div class="ramp-head"><span><span class="ramp-title">${r.label}</span><span class="ramp-summary">Loading…</span></span></div></div>`;
+ return `<div class="ramp" data-ramp="${name}"><div class="ramp-head"><button class="ramp-toggle" type="button" data-act="open"><span class="ramp-text"><span class="ramp-title">${r.label}</span><span class="ramp-summary" data-summary>${esc(summary(name,cfg))}</span></span></button><button class="switch" type="button" role="switch" data-act="enable" aria-checked="${cfg.enabled}" aria-label="${r.label} schedule"></button><button class="ramp-open" type="button" data-act="open" aria-label="${r.label} settings"><svg class="ramp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div></div>`}
+let detailName=null;
+function renderDetail(){$('#detail-body').innerHTML=cfgs[detailName]?`<div class="ramp-editor" data-ramp="${detailName}">${editor(detailName,cfgs[detailName])}</div>`:''}
+function openDetail(name){detailName=name;$('#detail-title').textContent=RAMP[name].label;renderDetail();paintStatus(name);const c=$('#settings-card');c.dataset.dir='fwd';c.dataset.view='detail';$('#detail-body').scrollTop=0;$('#detail-back').focus({preventScroll:true})}
+function closeDetail(){detailName=null;const c=$('#settings-card');c.dataset.dir='back';c.dataset.view='main'}
+function renderRamp(name){const el=$(`#ramp-cards [data-ramp="${name}"]`);const html=card(name);if(el)el.outerHTML=html;else $('#ramp-cards').insertAdjacentHTML('beforeend',html);if(detailName===name)renderDetail();paintStatus(name)}
+function paintStatus(name){const el=$(`[data-ramp="${name}"] [data-status]`);if(!el)return;el.textContent=status[name].t;el.classList.toggle('bad',status[name].bad)}
+function setStatus(name,t,bad=false){status[name]={t,bad};paintStatus(name)}
+async function load(name){const r=await fetch('/amaran/api/schedule/config'+(name==='sunset'?'/sunset':''),{cache:'no-store'});if(!r.ok)throw Error();cfgs[name]=await r.json();if(!cfgs[name].perDay)cfgs[name].perDay={};renderRamp(name)}
+async function save(name){
+ const cfg=cfgs[name];
+ for(const [,key] of rowsFor(cfg)){const w=win(cfg,key);if(w.endMinutes<=w.startMinutes){setStatus(name,'The end time has to be after the start time.',true);return}}
+ setStatus(name,'Saving…');
+ try{
+  const body={name,enabled:cfg.enabled,mode:cfg.mode,granularity:cfg.granularity,weekdays:cfg.weekdays,everyDay:cfg.everyDay,weekday:cfg.weekday,weekend:cfg.weekend,perDay:cfg.perDay,maxBrightness:cfg.maxBrightness,peakKelvin:cfg.peakKelvin,cue:cfg.cue||'dip'};
+  const r=await fetch('/amaran/api/schedule/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw Error();
+  cfgs[name]=await r.json();setStatus(name,'Saved');$(`[data-ramp="${name}"] [data-summary]`).textContent=summary(name,cfgs[name]);setConnection(true);
+ }catch{setStatus(name,'Could not save that. Check the times and try again.',true)}}
+function queueSave(name){clearTimeout(timers[name]);setStatus(name,'');timers[name]=setTimeout(()=>save(name),500)}
+function refreshSummary(name){$(`[data-ramp="${name}"] [data-summary]`).textContent=summary(name,cfgs[name])}
+
+$('#settings-card').addEventListener('click',async e=>{
+ const root=e.target.closest('[data-ramp]');if(!root)return;const name=root.dataset.ramp,cfg=cfgs[name];if(!cfg)return;
+ const act=e.target.closest('[data-act]'),segBtn=e.target.closest('.seg button'),dayBtn=e.target.closest('[data-day]');
+ if(act&&act.dataset.act==='open'){openDetail(name);return}
+ if(act&&act.dataset.act==='enable'){
+  const enabled=act.getAttribute('aria-checked')!=='true';act.disabled=true;
+  try{const r=await fetch('/amaran/api/schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,enabled})});if(!r.ok)throw Error();cfg.enabled=enabled;act.setAttribute('aria-checked',String(enabled));applySchedules({[name+'Enabled']:enabled});setConnection(true)}catch{setConnection(false)}
+  act.disabled=false;return}
+ if(segBtn){const field=segBtn.parentElement.dataset.field;cfg[field]=segBtn.dataset.v;renderRamp(name);refreshSummary(name);queueSave(name);return}
+ if(dayBtn){const d=+dayBtn.dataset.day,has=cfg.weekdays.includes(d);if(has&&cfg.weekdays.length===1)return;cfg.weekdays=has?cfg.weekdays.filter(x=>x!==d):[...cfg.weekdays,d];if(cfg.granularity==='Per day')renderRamp(name);else dayBtn.setAttribute('aria-pressed',String(!has));refreshSummary(name);queueSave(name)}
+});
+$('#settings-card').addEventListener('input',e=>{
+ const root=e.target.closest('[data-ramp]');if(!root)return;const name=root.dataset.ramp,cfg=cfgs[name];
+ if(e.target.dataset.range){const f=e.target.dataset.range;cfg[f]=+e.target.value;root.querySelector(`[data-out="${f}"]`).textContent=f==='maxBrightness'?cfg[f]+'%':cfg[f].toLocaleString()+' K';refreshSummary(name)}
+});
+$('#settings-card').addEventListener('change',e=>{
+ const root=e.target.closest('[data-ramp]');if(!root)return;const name=root.dataset.ramp,cfg=cfgs[name];
+ if(e.target.dataset.range){queueSave(name);return}
+ if(e.target.type==='time'&&e.target.value){const w=win(cfg,e.target.dataset.key);w[e.target.dataset.edge]=toMin(e.target.value);refreshSummary(name);queueSave(name)}
+});
+
+/* the Switch state in the bottom bar and in Settings follow each other */
+const baseApply=applySchedules;
+applySchedules=function(state){baseApply(state);for(const n of ['sunrise','sunset']){const k=n+'Enabled';if(typeof state[k]==='boolean'&&cfgs[n]){cfgs[n].enabled=state[k];const sw=$(`#ramp-cards [data-ramp="${n}"] .switch`);if(sw)sw.setAttribute('aria-checked',String(state[k]))}}};
+
+/* sheets */
+const settings=$('#settings-sheet'),nameSheet=$('#name-sheet');let closeTimer;
+function show(sheet){clearTimeout(closeTimer);sheet.hidden=false;sheet.dataset.open='false';requestAnimationFrame(()=>requestAnimationFrame(()=>sheet.dataset.open='true'))}
+function hide(sheet){sheet.dataset.open='false';clearTimeout(closeTimer);closeTimer=setTimeout(()=>{if(sheet.dataset.open!=='true')sheet.hidden=true},matchMedia('(prefers-reduced-motion: reduce)').matches?0:200)}
+function openSettings(){detailName=null;{const c=$('#settings-card');c.dataset.view='main';delete c.dataset.dir}show(settings);for(const n of ['sunrise','sunset'])if(!$(`#ramp-cards [data-ramp="${n}"]`))renderRamp(n);for(const n of ['sunrise','sunset'])load(n).catch(()=>{setConnection(false)});loadDevice()}
+$('#schedule-edit').addEventListener('click',openSettings);$('#settings-close').addEventListener('click',()=>hide(settings));$('#detail-back').addEventListener('click',closeDetail);settings.addEventListener('click',e=>{if(e.target===settings)hide(settings)});
+$('#open-activity').addEventListener('click',()=>{hide(settings);setTimeout(()=>document.dispatchEvent(new Event('open-activity')),220)});
+
+function money(value){const amount=Number(value);return '$'+(Number.isFinite(amount)?Math.max(0,amount):0).toFixed(2)}
+function energyAmount(wattHours){const value=Math.max(0,Number(wattHours)||0);return Math.round(value)+' Wh'}
+function energyKwh(wattHours){return (Math.max(0,Number(wattHours)||0)/1000).toFixed(2)+' kWh'}
+function exactEnergyCost(wattHours){const kwh=Math.max(0,Number(wattHours)||0)/1000;return Math.min(kwh,500)*.07+Math.max(0,Math.min(kwh-500,500))*.11+Math.max(0,kwh-1000)*.13}
+let energyBaseWh=0,energyBaseAt=0,energyLiveWatts=0,selectedEnergyMonth=null,currentEnergyMonth=null,energyLoadRequest=0;
+function liveEnergyWh(){return energyBaseWh+energyLiveWatts*Math.max(0,performance.now()-energyBaseAt)/3600000}
+function renderEnergyLive(){if(selectedEnergyMonth!==currentEnergyMonth)return;const wh=liveEnergyWh(),el=$('#energy-exact');if(el&&energyBaseAt){const next=wh.toLocaleString(undefined,{minimumFractionDigits:6,maximumFractionDigits:6})+' Wh';if(el.textContent!==next){const oldText=el._numberText??el.textContent,previous=parseFloat(oldText.replace(/[^\d.-]/g,''))||0;el.textContent=next;window.animateNumber(el,parseFloat(next.replace(/[^\d.-]/g,''))>=previous?1:-1,oldText)}}const cost=$('#energy-cost-exact');if(cost&&energyBaseAt){const next='$'+exactEnergyCost(wh).toFixed(8);if(cost.textContent!==next){const oldText=cost._numberText??cost.textContent,previous=parseFloat(oldText.replace(/[^\d.-]/g,''))||0;cost.textContent=next;window.animateNumber(cost,parseFloat(next.replace(/[^\d.-]/g,''))>=previous?1:-1,oldText)}}}
+function energyHtml(d){
+ const months=d.availableMonths||[{month:d.month,monthLabel:d.monthLabel}],currentMonth=(d.currentSummary||d).month;
+ const monthOptions=months.map(m=>'<option value="'+esc(m.month)+'"'+(m.month===d.month?' selected':'')+'>'+esc(m.monthLabel)+(m.month===currentMonth?' · so far':'')+'</option>').join('');
+ const rows=(d.sources||[]).map(s=>'<li><span>'+esc(s.name)+'</span><span>'+energyAmount(s.wattHours)+'</span></li>').join('');
+ return '<div class="energy-period"><label for="energy-month">Month</label><select id="energy-month" aria-label="Energy month">'+monthOptions+'</select></div>'+
+  '<div class="energy-totals"><div class="energy-total"><span>Energy use</span><strong id="energy-kwh">'+energyKwh(d.wattHours)+'</strong><small class="energy-live" id="energy-exact">'+Number(d.wattHours||0).toLocaleString(undefined,{minimumFractionDigits:6,maximumFractionDigits:6})+' Wh</small></div><div class="energy-total"><span>Electric cost</span><strong id="energy-cost">'+money(d.cost)+'</strong><small class="energy-live" id="energy-cost-exact">$'+exactEnergyCost(d.wattHours).toFixed(8)+'</small></div></div>'+
+  '<table class="energy-table"><tbody><tr><td>Rate</td><td>$0.07 / kWh</td></tr></tbody></table>'+
+  '<h3 class="energy-section-title">Energy by source</h3>'+(rows?'<ul class="energy-sources">'+rows+'</ul>':'<p class="energy-empty">No light use recorded this month.</p>');
+}
+async function loadEnergy(month=selectedEnergyMonth){
+ const requestId=++energyLoadRequest;
+ try{
+  const url='/amaran/api/energy'+(month?'?month='+encodeURIComponent(month):'');const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error();const d=await r.json();if(requestId!==energyLoadRequest)return;const current=d.currentSummary||d;
+  selectedEnergyMonth=d.month;currentEnergyMonth=current.month;
+  const now=performance.now(),liveWh=energyBaseWh+energyLiveWatts*Math.max(0,now-energyBaseAt)/3600000,reportedWh=Number(current.wattHours)||0;
+  energyBaseWh=Math.max(liveWh,reportedWh);energyBaseAt=now;energyLiveWatts=Math.max(0,Number(current.liveWatts)||0)
+  const summary=$('#energy-summary'),previousSummary=summary._numberText??summary.textContent,summaryText=energyKwh(current.wattHours)+' · '+money(current.cost),inDetail=$('#settings-card').dataset.view==='detail'&&$('#detail-title').textContent==='Energy use',previousKwh=$('#energy-kwh')?.textContent,previousCost=$('#energy-cost')?.textContent,previousSources=new Map([...document.querySelectorAll('#detail-body .energy-sources li')].map(row=>[row.firstElementChild?.textContent,row.lastElementChild?.textContent]));
+  summary.textContent=summaryText;if(previousSummary!==summaryText&&previousSummary!=='Loading…')window.animateNumber(summary,Number(current.wattHours)>parseFloat(previousSummary)?1:-1,previousSummary);
+  if(inDetail){$('#detail-body').innerHTML=energyHtml(d);$('#energy-month')?.addEventListener('change',e=>loadEnergy(e.target.value));const kwh=$('#energy-kwh'),cost=$('#energy-cost');if(previousKwh&&previousKwh!==kwh.textContent)window.animateNumber(kwh,Number(d.wattHours)>=(parseFloat(previousKwh)||0)?1:-1,previousKwh);if(previousCost&&previousCost!==cost.textContent)window.animateNumber(cost,Number(d.cost)>=(parseFloat(previousCost.replace(/[^\d.-]/g,''))||0)?1:-1,previousCost);for(const row of document.querySelectorAll('#detail-body .energy-sources li')){const label=row.firstElementChild?.textContent,value=row.lastElementChild,old=previousSources.get(label);if(value&&old&&old!==value.textContent)window.animateNumber(value,parseFloat(value.textContent)>=parseFloat(old)?1:-1,old)}renderEnergyLive()}
+ }catch{if(requestId!==energyLoadRequest)return;$('#energy-summary').textContent='Unavailable';if($('#settings-card').dataset.view==='detail'&&$('#detail-title').textContent==='Energy use')$('#detail-body').innerHTML='<p class="energy-empty">Could not load energy use.</p>'}
+}
+function openEnergy(){
+ $('#detail-title').textContent='Energy use';$('#detail-body').innerHTML='<p class="energy-empty">Loading…</p>';
+ const c=$('#settings-card');c.dataset.dir='fwd';c.dataset.view='detail';$('#detail-body').scrollTop=0;
+ $('#detail-back').focus({preventScroll:true});loadEnergy();
+}
+$('#schedule-edit').addEventListener('click',()=>loadEnergy());
+$('#open-energy').addEventListener('click',openEnergy);
+setInterval(renderEnergyLive,1000);
+setInterval(()=>{if($('#settings-card').dataset.view==='detail'&&$('#detail-title').textContent==='Energy use')loadEnergy()},15000);
+
+/* this device: its name is detected on the network side (Tailscale or the router); renaming here overrides it everywhere */
+async function loadDevice(){try{const r=await fetch('/amaran/api/device',{cache:'no-store'});if(!r.ok)throw Error();const d=await r.json();$('#device-name').value=d.name;$('#device-name').placeholder=d.name;$('#device-hint').textContent='Clear to restore detected name.'}catch{$('#device-hint').textContent='This device could not be identified.'}}
+$('#device-name').addEventListener('change',async e=>{try{await fetch('/amaran/api/device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:e.target.value})})}catch{}loadDevice()});
+$('#device-name').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+
+/* tell the controller this device opened the page (also registers its name) */
+fetch('/amaran/api/hello',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{});
+})();
+</script>
+<script>
+(()=>{
+const sheet=document.querySelector('#activity-sheet'),list=document.querySelector('#activity-list'),closeBtn=document.querySelector('#activity-close');
+const palette=['#4a7fb5','#6c8b5d','#c8812f','#8a6bb0','#b05a6b','#3f9aa0','#a08a3f','#7a7f88'];
+const colorFor=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return palette[h%palette.length]};
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kfmt=t=>String(t).replace(/(\d{4}) K/g,(m,n)=>Number(n).toLocaleString()+' K');
+const stamp=t=>new Date(t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
+const clock=t=>new Date(t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const day=t=>{const d=new Date(t*1000),n=new Date();return d.toDateString()===n.toDateString()?'':d.toLocaleDateString([],{weekday:'short'})+' '};
+let timer=null,lastKey='',expanded=new Set();
+function groups(events){const out=[];for(const e of events){const g=out[out.length-1];if(g&&g.name===e.name&&e.ts-g.end<=900){g.events.push(e);g.end=e.ts;if(!g.kinds.includes(e.kind_label))g.kinds.push(e.kind_label)}else out.push({id:e.id,device:e.device,kinds:[e.kind_label],name:e.name,start:e.ts,end:e.ts,events:[e]})}return out.reverse()}
+/* one line per group: what the light went from and to, not a list of every tap */
+function summary(g){
+ const ev=g.events;if(ev.length===1)return ev[0].action;
+ const parts=[],bs=ev.filter(e=>e.b!=null),ks=ev.filter(e=>e.k!=null);
+ if(bs.length)parts.push(bs[0].b===bs[bs.length-1].b?`Brightness ${bs[0].b}%`:`Brightness ${bs[0].b}% → ${bs[bs.length-1].b}%`);
+ if(ks.length&&ks[0].k!==ks[ks.length-1].k)parts.push(`${ks[0].k.toLocaleString()} → ${ks[ks.length-1].k.toLocaleString()} K`);
+ const power=ev.filter(e=>/^Turned the light/.test(e.action)).pop();if(power)parts.unshift(power.action.replace('Turned the light','Turned'));
+ const sched=ev.filter(e=>/schedule/i.test(e.action)).length;if(sched)parts.push(sched===1?'Schedule changed':`Schedule changed ${sched} times`);
+ return parts.length?parts.map((p,k)=>k?p.charAt(0).toLowerCase()+p.slice(1):p).join(', '):ev[ev.length-1].action}
+function span(g){const a=clock(g.start),b=clock(g.end);return day(g.end)+(a===b?b:a.replace(/\s?[AP]M$/i,'')+' – '+b)}
+function render(events){
+ const gs=groups(events.filter(e=>e.command!==false));
+ if(!gs.length){list.innerHTML='<div id="activity-empty">No changes yet.</div>';return}
+ list.innerHTML=gs.map(g=>{
+  const n=g.events.length;
+  const rows=g.events.slice().reverse().slice(0,300).map(e=>{const bad=e.status&&e.status>=400;return `<li><time>${esc(stamp(e.ts))}</time><span class="${bad?'bad':''}">${esc(kfmt(e.action))}${bad?' (failed)':''}${g.kinds.length>1?`<small class="act-via"> · ${esc(e.kind_label)}</small>`:''}</span></li>`}).join('');
+  return `<details class="act-group" data-id="${g.id}"${expanded.has(g.id)?' open':''}><summary><i class="act-dot" style="background:${colorFor(g.device)}"></i><span class="act-name">${esc(g.name)}</span><time class="act-time">${esc(span(g))}</time><span class="act-sub">${g.kinds.length>1?'Several sources':esc(g.kinds[0])}</span><span class="act-end">${n>1?`<b class="act-count">${n}</b>`:''}<svg class="act-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span><span class="act-summary">${esc(kfmt(summary(g)))}</span></summary><ul class="act-events">${rows}</ul></details>`}).join('')}
+function load(){fetch('/amaran/api/activity',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{const events=d.events||[],key=JSON.stringify(events);if(key===lastKey)return;lastKey=key;render(events)}).catch(()=>{if(!lastKey)list.innerHTML='<div id="activity-empty">Activity unavailable.</div>'})}
+list.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('act-group'))return;const id=Number(d.dataset.id);if(d.open)expanded.add(id);else expanded.delete(id)},true);
+function openSheet(){sheet.hidden=false;sheet.dataset.open='false';lastKey='';load();timer=setInterval(load,2500);requestAnimationFrame(()=>requestAnimationFrame(()=>sheet.dataset.open='true'))}
+function closeSheet(){clearInterval(timer);timer=null;sheet.dataset.open='false';setTimeout(()=>{if(sheet.dataset.open!=='true')sheet.hidden=true},180)}
+document.addEventListener('open-activity',openSheet);closeBtn.addEventListener('click',closeSheet);sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
+})();
+</script>
+</body>
+</html>

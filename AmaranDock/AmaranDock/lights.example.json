@@ -1,0 +1,13 @@
+{
+  "netKey": "REPLACE_WITH_YOUR_16_BYTE_MESH_KEY_HEX",
+  "appKey": "REPLACE_WITH_YOUR_16_BYTE_APP_KEY_HEX",
+  "relayHub": "REPLACE_WITH_YOUR_BLUETOOTH_PROXY_ID",
+  "lights": [
+    {
+      "key": "REPLACE_WITH_YOUR_16_BYTE_LIGHT_KEY_HEX",
+      "name": "Studio Light",
+      "mac": "AA:BB:CC:DD:EE:FF",
+      "address": 1
+    }
+  ]
+}

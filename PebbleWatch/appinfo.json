@@ -1,0 +1,56 @@
+{
+  "uuid": "bfe4486f-2e99-4d7a-9e78-4ee2457d12b0",
+  "shortName": "Amaran",
+  "longName": "Amaran Light Control",
+  "companyName": "Pebble Community",
+  "versionCode": 31,
+  "versionLabel": "1.30",
+  "manifestVersion": 2,
+  "usesPermissions": [
+    {
+      "name": "Internet",
+      "parameters": {
+        "domains": [
+          "example.invalid"
+        ]
+      },
+      "reason": "Connect to the private relay you configure.",
+      "required": true
+    }
+  ],
+  "sdkVersion": "3",
+  "targetPlatforms": [
+    "emery"
+  ],
+  "watchapp": {
+    "watchfaces": false
+  },
+  "appKeys": {
+    "command": 0,
+    "value": 1,
+    "relay": 2,
+    "connected": 3,
+    "brightness": 4,
+    "kelvin": 5,
+    "power": 6,
+    "watts": 7,
+    "session": 8,
+    "sunrise": 9,
+    "sunset": 10,
+    "energy_kwh": 11,
+    "energy_cost": 12,
+    "energy_wh": 13,
+    "energy_cost_exact": 14,
+    "month": 15,
+    "activity": 16,
+    "summary": 17,
+    "message": 18,
+    "energy_sources": 19,
+    "request": 20,
+    "ack": 21,
+    "ack_ok": 22
+  },
+  "resources": {
+    "media": []
+  }
+}

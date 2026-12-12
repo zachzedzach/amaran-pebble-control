@@ -1,0 +1,7 @@
+**/build/
+**/.lock-waf*
+**/.wafpickle*
+**/.DS_Store
+**/xcuserdata/
+**/DerivedData/
+AmaranDock/AmaranDock/lights.json
